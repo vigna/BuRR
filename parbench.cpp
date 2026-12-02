@@ -369,7 +369,15 @@ template <ThreshMode mode, uint8_t depth, size_t L, size_t r, typename... Args>
 void dispatch_storage(bool cls, bool interleaved, Args&... args) {
     assert(!cls || !interleaved);
     if (cls) {
+#if RIBBON_BITS >= 8
         dispatch_sparse<mode, depth, L, r, false, true>(args...);
+#else
+        // CacheLineStorage does not compile for small result widths (with
+        // one bit, a static assertion on the metadata bits per cache line
+        // fails for ribbon widths 16 and 32), so below 8 bits, the smallest
+        // width we tested, it is not instantiated
+        LOG1 << "Cache-Line Storage is not supported with fewer than 8 result bits";
+#endif
     } else if (interleaved) {
         dispatch_sparse<mode, depth, L, r, true, false>(args...);
     } else {
